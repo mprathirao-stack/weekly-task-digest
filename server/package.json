@@ -1,0 +1,19 @@
+{
+  "name": "server",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun --hot run src/index.ts",
+    "start": "bun run src/index.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/nodemailer": "^8.0.1",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "hono": "^4.12.27",
+    "nodemailer": "^9.0.3"
+  }
+}

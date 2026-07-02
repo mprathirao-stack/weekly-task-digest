@@ -1,0 +1,14 @@
+{
+  "name": "butler",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "bun --filter '*' dev",
+    "build": "bun --filter client build",
+    "cron:install": "bash scripts/install-cron.sh",
+    "send:weekly:now": "bun run server/src/scripts/sendWeeklySummary.ts"
+  }
+}
