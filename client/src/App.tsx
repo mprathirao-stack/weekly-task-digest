@@ -34,32 +34,48 @@ function App() {
   }
 
   async function handleDeleteCategory(categoryId: number) {
-    await api.deleteCategory(categoryId)
-    await refresh()
+    try {
+      await api.deleteCategory(categoryId)
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete list')
+    }
   }
 
   async function handleAddTask(categoryId: number, title: string) {
-    const task = await api.createTask(categoryId, title)
-    setCategories((prev) =>
-      prev.map((c) => (c.id === categoryId ? { ...c, tasks: [...c.tasks, task] } : c)),
-    )
+    try {
+      const task = await api.createTask(categoryId, title)
+      setCategories((prev) =>
+        prev.map((c) => (c.id === categoryId ? { ...c, tasks: [...c.tasks, task] } : c)),
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to add task')
+    }
   }
 
   async function handleToggleTask(taskId: number, done: boolean) {
-    const updated = await api.updateTask(taskId, { done })
-    setCategories((prev) =>
-      prev.map((c) => ({
-        ...c,
-        tasks: c.tasks.map((t) => (t.id === taskId ? updated : t)),
-      })),
-    )
+    try {
+      const updated = await api.updateTask(taskId, { done })
+      setCategories((prev) =>
+        prev.map((c) => ({
+          ...c,
+          tasks: c.tasks.map((t) => (t.id === taskId ? updated : t)),
+        })),
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update task')
+    }
   }
 
   async function handleDeleteTask(taskId: number) {
-    await api.deleteTask(taskId)
-    setCategories((prev) =>
-      prev.map((c) => ({ ...c, tasks: c.tasks.filter((t) => t.id !== taskId) })),
-    )
+    try {
+      await api.deleteTask(taskId)
+      setCategories((prev) =>
+        prev.map((c) => ({ ...c, tasks: c.tasks.filter((t) => t.id !== taskId) })),
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete task')
+    }
   }
 
   return (

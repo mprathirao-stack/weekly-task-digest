@@ -9,6 +9,11 @@ app.use('/api/*', cors())
 app.route('/api/categories', categories)
 app.route('/api/tasks', tasks)
 
+app.onError((err, c) => {
+  console.error(`[${new Date().toISOString()}] Unhandled error:`, err)
+  return c.json({ error: 'internal server error' }, 500)
+})
+
 const port = 5174
 
 export default {

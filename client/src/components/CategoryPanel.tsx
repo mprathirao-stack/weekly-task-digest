@@ -51,7 +51,11 @@ export function CategoryPanel({
           variant="ghost"
           size="sm"
           className="text-destructive hover:text-destructive"
-          onClick={() => onDeleteCategory(category.id)}
+          onClick={() => {
+            if (confirm(`Delete "${category.name}" and all ${category.tasks.length} of its tasks?`)) {
+              onDeleteCategory(category.id)
+            }
+          }}
         >
           <Trash2 className="size-4" />
           Delete list

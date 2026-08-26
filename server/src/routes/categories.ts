@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { statements } from '../db'
+import { parseJsonBody } from '../lib/http'
 
 export const categories = new Hono()
 
@@ -13,7 +14,8 @@ categories.get('/', (c) => {
 })
 
 categories.post('/', async (c) => {
-  const body = await c.req.json<{ name?: string }>()
+  const body = await parseJsonBody<{ name?: string }>(c)
+  if (!body) return c.json({ error: 'invalid JSON body' }, 400)
   const name = body.name?.trim()
   if (!name) return c.json({ error: 'name is required' }, 400)
 
@@ -38,8 +40,10 @@ categories.delete('/:id', (c) => {
 categories.post('/:id/tasks', async (c) => {
   const categoryId = Number(c.req.param('id'))
   if (!Number.isInteger(categoryId)) return c.json({ error: 'invalid category id' }, 400)
+  if (!statements.getCategory.get({ $id: categoryId })) return c.json({ error: 'category not found' }, 404)
 
-  const body = await c.req.json<{ title?: string }>()
+  const body = await parseJsonBody<{ title?: string }>(c)
+  if (!body) return c.json({ error: 'invalid JSON body' }, 400)
   const title = body.title?.trim()
   if (!title) return c.json({ error: 'title is required' }, 400)
 

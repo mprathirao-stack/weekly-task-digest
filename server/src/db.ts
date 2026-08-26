@@ -46,6 +46,7 @@ export interface Task {
 
 export const statements = {
   listCategories: db.query<Category, []>('SELECT * FROM categories ORDER BY sort_order ASC, id ASC'),
+  getCategory: db.query<Category, { $id: number }>('SELECT * FROM categories WHERE id = $id'),
   insertCategory: db.query<Category, { $name: string; $sort_order: number }>(
     'INSERT INTO categories (name, sort_order) VALUES ($name, $sort_order) RETURNING *',
   ),
