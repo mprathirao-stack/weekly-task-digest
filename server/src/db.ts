@@ -1,7 +1,10 @@
 import { Database } from 'bun:sqlite'
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
-const DB_PATH = path.resolve(import.meta.dir, '../../data/butler.sqlite3')
+// BUTLER_DB_PATH lets the tests use an in-memory database (':memory:').
+const DB_PATH = process.env.BUTLER_DB_PATH ?? path.resolve(import.meta.dir, '../../data/butler.sqlite3')
+if (DB_PATH !== ':memory:') mkdirSync(path.dirname(DB_PATH), { recursive: true })
 
 export const db = new Database(DB_PATH, { create: true })
 db.exec('PRAGMA journal_mode = WAL;')

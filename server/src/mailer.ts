@@ -1,5 +1,5 @@
 import nodemailer from 'nodemailer'
-import type { Category } from './db'
+import type { PendingList } from './digest'
 
 function requireEnv(name: string): string {
   const value = process.env[name]
@@ -26,7 +26,7 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
 }
 
-export function buildDigestHtml(categoriesWithPending: Array<Category & { pendingTitles: string[] }>): string {
+export function buildDigestHtml(categoriesWithPending: PendingList[]): string {
   const sections = categoriesWithPending
     .map(
       (c) => `
@@ -46,7 +46,7 @@ export function buildDigestHtml(categoriesWithPending: Array<Category & { pendin
   `
 }
 
-export async function sendWeeklyDigest(categoriesWithPending: Array<Category & { pendingTitles: string[] }>) {
+export async function sendWeeklyDigest(categoriesWithPending: PendingList[]) {
   const transport = buildTransport()
   const to = process.env.RECIPIENT_EMAIL || process.env.GMAIL_USER
   const from = process.env.GMAIL_USER
