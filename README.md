@@ -1,114 +1,142 @@
 # Butler
 
-A local task tracker: organize tasks under lists you create (Groceries, House, Work, ...), then get
-a weekly email listing everything still pending, grouped by list. Runs entirely on this machine.
+[![check](https://github.com/mprathirao-stack/Butler/actions/workflows/check.yml/badge.svg)](https://github.com/mprathirao-stack/Butler/actions/workflows/check.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-## Stack
+A small, local-first task tracker: keep tasks in lists you make (Groceries, House, Errands), and
+get one email a week listing everything still open, grouped by list. Built for anyone whose to-do
+list goes stale because nobody looks at it.
 
-- Client: Vite + React + TypeScript + Tailwind CSS v4 + shadcn/ui
-- Server: Bun + Hono + `bun:sqlite` (no native module compilation needed)
-- Email: Nodemailer over Gmail SMTP
-- Scheduling: Windows Task Scheduler (primary) + Linux crontab (redundant), both call the same script
+![Butler with synthetic tasks: three lists as tabs with pending counts, the Groceries list showing 3 pending and 2 done](docs/img/app.png)
 
-## First-time setup
+**Try it:** run it locally in 60 seconds with the commands [below](#run-it-in-60-seconds). The
+screenshots use made-up tasks.
 
-```
-bun install                      # installs client + server workspaces
-cp .env.example .env              # then fill in your Gmail credentials, see below
-```
+## Why I built this
 
-### 1. Gmail App Password
+To-do apps are good at collecting tasks and bad at bringing them back. The list only works if
+someone reviews it, and the review is the step that gets skipped. Butler's whole product is that
+review: a weekly digest of what's still open, sent whether or not you opened the app.
 
-Google no longer allows plain-password SMTP. You need an **App Password**:
+The interesting part turned out to be the scheduling, not the list. Butler runs on a Windows
+laptop under WSL2, where a plain Linux cron job **fails silently**: WSL2 shuts its Linux VM down
+soon after the last terminal closes, so if nothing is open at 6 pm on Sunday, cron never fires and
+nothing logs an error. Getting the email to arrive every week meant thinking like an operator: a
+reliable trigger, a backup trigger, and a guarantee that two triggers never mean two emails.
 
-1. Enable 2-Step Verification on your Google account, if not already on: https://myaccount.google.com/security
-2. Go to https://myaccount.google.com/apppasswords and generate a new App Password (any name, e.g. "Butler").
-3. Copy the 16-character password into `.env`:
+It speaks to **technical program and product roles in internal tools, automation and platform
+reliability**: a small product shipped end to end (UI, API, database, scheduled job), an
+idempotent batch job, and root-causing a silent failure in a scheduled process.
 
-```
-GMAIL_USER=you@gmail.com
-GMAIL_APP_PASSWORD=xxxxxxxxxxxxxxxx
-RECIPIENT_EMAIL=you@gmail.com
-```
+## What I decided
 
-`.env` is gitignored — your credentials never leave this machine and are never committed.
+| Decision | Why | Trade-off |
+|---|---|---|
+| **Two triggers, one guard** (Windows Task Scheduler plus cron, both calling the same script) | Task Scheduler wakes WSL even when no terminal is open; cron is a free backup. A record of the last week sent means at most one email per week, whichever fires first. | Two things to set up instead of one, and Task Scheduler is set up by hand on Windows. |
+| **The week is recorded only after a successful send** | If Gmail is down or the password is wrong, the next trigger tries again instead of the week being silently skipped. | A crash between "sent" and "recorded" could send twice; rare, and a duplicate beats a missed week. |
+| **Local-first: SQLite on the machine, no account, no cloud** | Personal tasks stay on the laptop; nothing to host or pay for. | No phone access and no sharing; one machine is the source of truth. |
+| **Email over Gmail SMTP with an App Password** | Email is the one inbox already checked every day; no new app to open. | Needs a Google App Password, and credentials sit in a git-ignored `.env`. |
+| **Bun's built-in SQLite instead of a native driver** | No native module to compile, which is a common install failure on WSL. | Ties the server to the Bun runtime. |
 
-### 2. Run the app
+Each decision is written up in [`docs/decisions.md`](docs/decisions.md).
 
-```
-bun run dev
-```
+## Results
 
-This starts the API server (port 5174) and the Vite dev client (usually port 5173, or the next free
-port if that's taken — check the terminal output). Open the printed client URL, create a list, add
-some tasks.
+- **A working app:** lists as tabs with live pending counts, add / check off / delete tasks,
+  delete a list (with confirmation) and all its tasks.
+- **Six API endpoints** (Hono) over **three SQLite tables** (lists, tasks, and a small key-value
+  table that remembers the last week sent).
+- **A weekly digest** of pending tasks grouped by list, sent at most once per ISO week, with a
+  manual `send:weekly:now` command for testing.
+- **Quality:** 13 automated tests (API validation and behaviour, the once-a-week guard, retry after
+  a failed send, ISO week boundaries, HTML escaping in the email). Lint, strict type checks, tests
+  and a production build run in one command and in GitHub Actions on every push.
 
-### 3. Test the weekly email without waiting for Sunday
+<img src="docs/img/digest-email.png" alt="The weekly digest email built from the same synthetic tasks: pending items grouped under Groceries, House and Errands" width="420">
 
-```
-bun run send:weekly:now
-```
+The digest above was rendered from the email template with synthetic tasks; nothing was sent.
 
-This groups all pending (unchecked) tasks by list and emails them to `RECIPIENT_EMAIL`. It's safe to
-re-run — it only sends once per ISO week; re-running in the same week just logs "already sent" and
-does nothing.
+## Tech stack
 
-## Scheduling the weekly send
+TypeScript (strict) · React 19 · Vite · Tailwind CSS v4 · shadcn/ui · Bun · Hono · SQLite
+(`bun:sqlite`) · Nodemailer · oxlint · `bun test` · GitHub Actions
 
-Because this runs under **WSL2**, a plain Linux cron job is not reliable on its own: WSL2 shuts its
-VM down a few seconds after the last attached terminal/process closes, so if nothing happens to be
-open at the scheduled time, cron simply never fires — silently, with no error. To make the weekly
-email actually arrive every week regardless of whether you have a WSL terminal open, set up **both**
-triggers below. They call the same script and are protected against double-sending by the ISO-week
-guard, so having both is safe.
+## Run it in 60 seconds
 
-### Primary trigger: Windows Task Scheduler (do this — it's the one that's actually reliable)
+Needs [Bun](https://bun.sh).
 
-This has to be configured from the Windows side, since Task Scheduler isn't accessible from this
-Linux shell. Steps:
-
-1. Open **Task Scheduler** on Windows (search the Start menu).
-2. **Action → Create Task…** (not "Create Basic Task", so you get the "run whether logged on or not" option).
-3. **General tab**: name it "Butler weekly digest". Select **Run whether user is logged on or not**.
-4. **Triggers tab → New…**: Weekly, recur every 1 week, check **Sunday**, set the time to **6:00:00 PM**
-   (adjust to your preference — this is when the email will go out).
-5. **Actions tab → New…**:
-   - Program/script: `wsl.exe`
-   - Add arguments: `-d Ubuntu -- <absolute-path-to-this-project>/scripts/run-weekly-summary.sh`
-     Get the absolute path by running `pwd` inside this project folder from a WSL terminal, e.g.
-     `/home/<you>/Projects/Butler`. (Omitting `-u` runs it as the distro's default user, which is you.)
-6. **Conditions/Settings tabs**: defaults are fine. Under Settings, consider checking "Run task as soon
-   as possible after a scheduled start is missed" so a missed week (e.g. laptop off) catches up when
-   you next turn the machine on.
-7. Save. You'll be prompted for your Windows account password since "run whether logged on or not" was selected.
-
-To test it fires correctly, right-click the task in Task Scheduler and choose **Run**, then check
-`logs/weekly-summary.log` in this project for the result.
-
-### Secondary/redundant trigger: Linux crontab
-
-Already installed for you (via `bun run cron:install`, which runs `scripts/install-cron.sh`) — fires
-every Sunday at 18:00 *if* WSL happens to be running at that moment. Harmless to leave in place
-alongside the Task Scheduler entry; the ISO-week guard means at most one email goes out per week no
-matter which trigger fires first. Verify what's installed any time with:
-
-```
-crontab -l
+```bash
+git clone https://github.com/mprathirao-stack/Butler && cd Butler
+bun install
+bun run dev            # API on :5174, app on http://localhost:5173
 ```
 
-## Project layout
+Open the app, add a list, add some tasks. Data is saved in `data/butler.sqlite3` (git-ignored).
+
+Other commands:
+
+```bash
+bun run check          # lint, type checks, tests, production build
+bun run test           # tests only (in-memory database; your data is never touched)
+```
+
+### Turn on the weekly email (optional)
+
+1. Turn on 2-Step Verification for your Google account, then create an App Password at
+   https://myaccount.google.com/apppasswords.
+2. `cp .env.example .env` and fill in `GMAIL_USER`, `GMAIL_APP_PASSWORD` and `RECIPIENT_EMAIL`.
+   `.env` is git-ignored and never committed.
+3. `bun run send:weekly:now` sends this week's digest right away. Running it again in the same
+   week prints "already sent" and does nothing.
+4. Schedule it (below).
+
+### Scheduling
+
+- **Linux or macOS:** `bun run cron:install` adds a crontab entry for Sundays at 18:00 (it won't
+  add a second one if it's already there). Output goes to `logs/weekly-summary.log`.
+- **Windows with WSL2:** cron alone isn't reliable, because WSL2 stops its VM when no terminal is
+  open. Also add a Windows Task Scheduler task: *Create Task*, "Run whether user is logged on or
+  not", trigger weekly on Sunday at 18:00, action `wsl.exe` with arguments
+  `-d Ubuntu -- /path/to/Butler/scripts/run-weekly-summary.sh`. Under Settings, tick "Run task as
+  soon as possible after a scheduled start is missed" so a week the laptop was off catches up.
+  Both triggers can stay on: the weekly guard sends at most one email.
+
+## How it works
 
 ```
-client/    Vite + React + TS + Tailwind + shadcn/ui frontend
-server/    Bun + Hono API, bun:sqlite storage, weekly digest script
-scripts/   cron entrypoint + installer, called by both triggers above
-data/      butler.sqlite3 (created on first run, gitignored)
-logs/      weekly-summary.log (cron/Task Scheduler output lands here)
+ React app (Vite, :5173) ──/api──▶ Hono API (Bun, :5174) ──▶ SQLite (data/butler.sqlite3)
+                                                                 ▲
+ Task Scheduler / cron ──▶ scripts/run-weekly-summary.sh ──▶ digest.ts ──▶ mailer.ts ──▶ Gmail
+                                                 (once per ISO week)
 ```
 
-## npm(bun) scripts (root)
+- **`server/src/db.ts`**: creates the three tables on first run and holds every SQL statement in
+  one place.
+- **`server/src/routes/`**: the API. Lists (`categories.ts`): list, create, delete, add a task.
+  Tasks (`tasks.ts`): check off, rename, delete. Every input is validated; bad input gets a 400,
+  a duplicate list name a 409, a missing list or task a 404.
+- **`server/src/digest.ts`**: the weekly job's logic: which week it is, which tasks are pending in
+  which lists, and the once-a-week guard. The send function is passed in, so tests use a fake.
+- **`server/src/mailer.ts`**: builds the email's HTML (escaping task text) and sends it over
+  Gmail SMTP.
+- **`client/src/`**: the React app. `App.tsx` holds the state and calls the API through
+  `lib/api.ts`; `components/` has the list panel and the "Add list" dialog, built on shadcn/ui.
+- **`server/test/`**: the tests, run against an in-memory database.
 
-- `bun run dev` — client + server, both with hot reload
-- `bun run build` — production client build (`client/dist`)
-- `bun run cron:install` — idempotently installs the Linux crontab entry
-- `bun run send:weekly:now` — manually trigger the weekly digest, for testing
+## What's next
+
+See [`docs/roadmap.md`](docs/roadmap.md): due dates and a "this week" section in the digest,
+reordering lists, an optional reminder for tasks open longer than a month, and a hosted version
+for phone access.
+
+## Docs
+
+- [`docs/one-pager.md`](docs/one-pager.md): the problem, users, success measures and scope
+- [`docs/decisions.md`](docs/decisions.md): the decision log
+- [`docs/roadmap.md`](docs/roadmap.md): milestones
+- [`docs/resume-and-linkedin.md`](docs/resume-and-linkedin.md): résumé bullet and LinkedIn blurb
+
+## License
+
+MIT. See [LICENSE](LICENSE).
