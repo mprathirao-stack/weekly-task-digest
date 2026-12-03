@@ -1,6 +1,6 @@
 # Butler
 
-[![check](https://github.com/mprathirao-stack/Butler/actions/workflows/check.yml/badge.svg)](https://github.com/mprathirao-stack/Butler/actions/workflows/check.yml)
+[![check](https://github.com/mprathirao-stack/weekly-task-digest/actions/workflows/check.yml/badge.svg)](https://github.com/mprathirao-stack/weekly-task-digest/actions/workflows/check.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -67,7 +67,7 @@ TypeScript (strict) · React 19 · Vite · Tailwind CSS v4 · shadcn/ui · Bun �
 Needs [Bun](https://bun.sh).
 
 ```bash
-git clone https://github.com/mprathirao-stack/Butler && cd Butler
+git clone https://github.com/mprathirao-stack/weekly-task-digest && cd weekly-task-digest
 bun install
 bun run dev            # API on :5174, app on http://localhost:5173
 ```
@@ -98,7 +98,7 @@ bun run test           # tests only (in-memory database; your data is never touc
 - **Windows with WSL2:** cron alone isn't reliable, because WSL2 stops its VM when no terminal is
   open. Also add a Windows Task Scheduler task: *Create Task*, "Run whether user is logged on or
   not", trigger weekly on Sunday at 18:00, action `wsl.exe` with arguments
-  `-d Ubuntu -- /path/to/Butler/scripts/run-weekly-summary.sh`. Under Settings, tick "Run task as
+  `-d Ubuntu -- /path/to/weekly-task-digest/scripts/run-weekly-summary.sh`. Under Settings, tick "Run task as
   soon as possible after a scheduled start is missed" so a week the laptop was off catches up.
   Both triggers can stay on: the weekly guard sends at most one email.
 
