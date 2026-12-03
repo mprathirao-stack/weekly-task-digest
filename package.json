@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "bun --filter '*' dev",
     "build": "bun --filter client build",
+    "test": "cd server && bun test",
+    "check": "bun --filter client lint && bun --filter server typecheck && bun run test && bun run build",
     "cron:install": "bash scripts/install-cron.sh",
     "send:weekly:now": "bun run server/src/scripts/sendWeeklySummary.ts"
   }

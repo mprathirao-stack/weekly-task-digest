@@ -1,0 +1,3 @@
+[test]
+# `bun test` from the repo root also uses the in-memory database, never data/butler.sqlite3.
+preload = ["./server/test/setup.ts"]

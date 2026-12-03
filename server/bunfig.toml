@@ -1,0 +1,3 @@
+[test]
+# Runs before any test file, so the database module opens an in-memory database.
+preload = ["./test/setup.ts"]
