@@ -1,4 +1,4 @@
-# Butler
+# Butler: weekly task digest
 
 [![check](https://github.com/mprathirao-stack/weekly-task-digest/actions/workflows/check.yml/badge.svg)](https://github.com/mprathirao-stack/weekly-task-digest/actions/workflows/check.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
@@ -104,11 +104,15 @@ bun run test           # tests only (in-memory database; your data is never touc
 
 ## How it works
 
-```
- React app (Vite, :5173) ──/api──▶ Hono API (Bun, :5174) ──▶ SQLite (data/butler.sqlite3)
-                                                                 ▲
- Task Scheduler / cron ──▶ scripts/run-weekly-summary.sh ──▶ digest.ts ──▶ mailer.ts ──▶ Gmail
-                                                 (once per ISO week)
+```mermaid
+flowchart LR
+    UI["React app<br/>Vite, :5173"] -->|"/api"| API["Hono API<br/>Bun, :5174"]
+    API --> DB[("SQLite<br/>data/butler.sqlite3")]
+    T["Task Scheduler / cron"] --> SH["scripts/run-weekly-summary.sh"]
+    SH --> D["digest.ts<br/>once per ISO week"]
+    D -->|"reads open tasks"| DB
+    D --> ML["mailer.ts"]
+    ML --> G["Gmail SMTP"]
 ```
 
 - **`server/src/db.ts`**: creates the three tables on first run and holds every SQL statement in
@@ -123,6 +127,43 @@ bun run test           # tests only (in-memory database; your data is never touc
 - **`client/src/`**: the React app. `App.tsx` holds the state and calls the API through
   `lib/api.ts`; `components/` has the list panel and the "Add list" dialog, built on shadcn/ui.
 - **`server/test/`**: the tests, run against an in-memory database.
+
+### The weekly email
+
+```mermaid
+flowchart TD
+    T["Trigger: cron or Task Scheduler"] --> W{"Already sent<br/>this ISO week?"}
+    W -->|yes| X["Stop"]
+    W -->|no| P{"Any open tasks?"}
+    P -->|no| R["Record the week"]
+    P -->|yes| S["Send the digest,<br/>grouped by list"]
+    S -->|sent| R
+    S -->|"failed (Gmail down,<br/>wrong password)"| F["Week not recorded:<br/>the next trigger retries"]
+```
+
+### Data model
+
+```mermaid
+erDiagram
+    categories ||--o{ tasks : holds
+    categories {
+        int id PK
+        text name "unique"
+        int sort_order
+    }
+    tasks {
+        int id PK
+        int category_id FK "deleted with its list"
+        text title
+        int done
+        text created_at
+        text completed_at
+    }
+    meta {
+        text key PK "last_weekly_send_iso_week"
+        text value
+    }
+```
 
 ## What's next
 

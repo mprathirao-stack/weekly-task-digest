@@ -1,4 +1,4 @@
-# One-pager: Butler
+# One-pager: Butler (weekly task digest)
 
 ## Problem
 
