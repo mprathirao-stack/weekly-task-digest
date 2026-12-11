@@ -25,9 +25,6 @@ soon after the last terminal closes, so if nothing is open at 6 pm on Sunday, cr
 nothing logs an error. Getting the email to arrive every week meant thinking like an operator: a
 reliable trigger, a backup trigger, and a guarantee that two triggers never mean two emails.
 
-It speaks to **technical program and product roles in internal tools, automation and platform
-reliability**: a small product shipped end to end (UI, API, database, scheduled job), an
-idempotent batch job, and root-causing a silent failure in a scheduled process.
 
 ## What I decided
 
@@ -176,7 +173,6 @@ for phone access.
 - [`docs/one-pager.md`](docs/one-pager.md): the problem, users, success measures and scope
 - [`docs/decisions.md`](docs/decisions.md): the decision log
 - [`docs/roadmap.md`](docs/roadmap.md): milestones
-- [`docs/resume-and-linkedin.md`](docs/resume-and-linkedin.md): résumé bullet and LinkedIn blurb
 
 ## License
 
